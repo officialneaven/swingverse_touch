@@ -31,7 +31,8 @@
 }
 .ink-controls [hidden],
 .ink-controls:not(.touch) .pad,
-.ink-controls.touch .cue,
+.ink-controls:not(.touch) .how,
+.ink-controls.touch .cue>div:not(.how),
 .ink-controls:not(.keys) .keys,
 .ink-controls:not(.controller) .gamepad,
 .ink-controls:not(.keys) button kbd {display:none!important}
@@ -87,6 +88,24 @@
 .ink-controls .cue kbd {background:var(--sheet);color:var(--ink);border:0;padding:3px 6px}
 .ink-controls .cue span:nth-child(3) kbd {background:var(--sun)}
 .ink-controls .cue svg {color:var(--sun);width:20px}
+/* A touch screen: a short how-to over the player, clear of the title card
+   and the thumbs. The keys' strip and a gamepad's never show there. */
+.ink-controls .how {
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  gap:7px 16px;
+  max-width:min(330px,88vw);
+  white-space:normal;
+  font-size:13px;
+  line-height:1.1;
+}
+.ink-controls .how b {
+  font:italic 800 14px/1 'Barlow Condensed',sans-serif;
+  letter-spacing:.04em;
+  text-transform:uppercase;
+  color:var(--sun);
+}
 @keyframes ink-cue {
   0%,8%,100% {opacity:0}
   15%,89% {opacity:1}
@@ -216,7 +235,7 @@ body:has(>#open-full) .ink-controls .discord {display:none}
   left:calc(var(--left) + var(--edge) + 8px);
   width:104px;
   height:104px;
-  opacity:.35;
+  opacity:.5;
 }
 .ink-controls .stick.moving {inset:-52px auto auto -52px;opacity:.73}
 .ink-controls .stick.run {color:var(--sun);opacity:.95}
@@ -227,6 +246,30 @@ body:has(>#open-full) .ink-controls .discord {display:none}
   border-radius:48% 53% 45% 56%;
   box-shadow:1px 1px 3px #190e31aa;
 }
+/* Each thumb control says what it does in one short word. */
+.ink-controls .tag {
+  position:absolute;
+  left:50%;
+  bottom:-16px;
+  transform:translateX(-50%);
+  font:italic 800 12px/1 'Barlow Condensed',sans-serif;
+  letter-spacing:.05em;
+  text-transform:uppercase;
+  color:#fff2d9;
+  text-shadow:0 1px 3px #140f28cc;
+  pointer-events:none;
+}
+.ink-controls .pad button.down .tag {color:var(--sun)}
+.ink-controls .stick .tag {
+  left:0;
+  right:0;
+  bottom:10px;
+  transform:none;
+  text-align:center;
+  font-size:11px;
+  letter-spacing:.06em;
+}
+.ink-controls .stick.moving .tag {opacity:0}
 @media (max-width:370px) {
   .ink-controls .pad {--edge:8px}
   .ink-controls.touch .cue {left:42%;font-size:13px}

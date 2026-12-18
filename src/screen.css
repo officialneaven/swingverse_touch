@@ -8,6 +8,7 @@ html,body{
   overflow:hidden;
   overscroll-behavior:none;
 }
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 /* A thumb held anywhere on the game selects no text, opens no callout,
    loupe or link preview, flashes no tap highlight and zooms nothing on a
    double tap. A modal dialog is named too, as some browsers give it text

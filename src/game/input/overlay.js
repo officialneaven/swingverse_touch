@@ -4,9 +4,9 @@ import { form } from '../signup.js'
 import { markup as menuCard, key, SETTINGS, spoken, offered } from './menu.js'
 import { keeper } from './keep.js'
 
-const touch = (role, label) => `
+const touch = (role, label, tag) => `
   <button data-hold="${role}" type="button" aria-label="${label}">
-    ${ring}${icon(role)}
+    ${ring}${icon(role)}<b class="tag" aria-hidden="true">${tag}</b>
   </button>`
 
 function markup(options) {
@@ -27,10 +27,17 @@ function markup(options) {
           <span>${key('RT')} Hold to swing</span>
           <span class="menu-key">${key('Menu')} <i>for</i> Restart</span>
         </div>
+        <div class="how">
+          <span><b>Left thumb</b> Move</span>
+          <span><b>Drag</b> Look</span>
+          <span><b>Pinch</b> Zoom</span>
+          <span><b>Two taps</b> Jump</span>
+          <span><b>Swing</b> Hold &amp; drag</span>
+        </div>
       </div>
       <div class="pad">
-        <div class="stick" aria-hidden="true">${ring}<i></i></div>
-        ${touch('jump','Jump')}${touch('dive','Dive')}${touch('grip','Hold and drag to swing')}
+        <div class="stick" aria-hidden="true">${ring}<i></i><b class="tag">Move</b></div>
+        ${touch('jump','Jump','Jump')}${touch('dive','Dive','Dive')}${touch('grip','Hold and drag to swing','Swing')}
       </div>
       <output></output>
     </div>

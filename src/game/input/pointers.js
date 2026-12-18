@@ -9,6 +9,10 @@ const SLOP = 22
 // How far the swing button has to be thrown to ask for a corner, as a
 // share of its travel, and how far back it has to come to be thrown again.
 const THROW = .82, SETTLE = .6
+// A quick double tap on the open view, away from the pad, the map and the
+// checkpoint arrow, is a jump: two taps of one finger this close in time and
+// place. A tap that drags is a look, not a tap.
+const TAP_TIME = 320, TAP_GAP = 380, TAP_SLOP = 40
 // What keeps its own text selection, callout and drag on a long press.
 export const KEEPS = 'input,textarea,[contenteditable]:not([contenteditable="false"])'
 
@@ -26,6 +30,9 @@ export function pointers(on, canvas, state, held, ui, invoke, feel=()=>{}) {
   // onto Jump.
   const LATE = 2
   let backX=0, backY=0
+  // The last single tap on the view (when and where) and the Jump mark shown
+  // for a double tap.
+  let tapAt=0, tapX=0, tapY=0, tapPress=0
   let locked=false, restore=false, exited=-Infinity, captureStart
   const captured = () => document.pointerLockElement === canvas
   // What the captured mouse moved, without the odd move no hand made.
@@ -90,6 +97,9 @@ export function pointers(on, canvas, state, held, ui, invoke, feel=()=>{}) {
   on(document,'contextmenu',e=>{ if (!own(e,true)) prevent(e) })
   on(document,'selectstart',e=>{ if (!own(e)) prevent(e) })
   on(document,'dragstart',e=>{ if (!own(e)) prevent(e) })
+  // Safari's own page pinch and double-tap zoom stay out of the game.
+  on(document,'gesturestart',e=>{ if (!own(e)) prevent(e) })
+  on(document,'gesturechange',e=>{ if (!own(e)) prevent(e) })
   // A phone starts its own long press from the touch, not the pointer:
   // cancel it where a thumb holds the game. Pointer events still arrive.
   // Buttons that act on a click (pause, the menus) are left be.
@@ -202,7 +212,7 @@ export function pointers(on, canvas, state, held, ui, invoke, feel=()=>{}) {
     // drawn edge. It can slide from there onto the others.
     const buttons = touch ? cluster() : null
     const target = (touch ? land(buttons,e.clientX,e.clientY)?.button : e.target.closest('[data-hold]')) ?? canvas
-    const source = { target, id, x:e.clientX, y:e.clientY, ox:e.clientX, oy:e.clientY }
+    const source = { target, id, x:e.clientX, y:e.clientY, ox:e.clientX, oy:e.clientY, at:performance.now() }
     const action = target.dataset.hold
     if (e.pointerType === 'mouse' && (captured() || action)) return
     if (!action && (touch || e.button === 0) && onMap(source.x,source.y)) {
@@ -233,6 +243,9 @@ export function pointers(on, canvas, state, held, ui, invoke, feel=()=>{}) {
     } else {
       if (pinch) return
       orbit(source)
+      // A quick second tap where the first one landed asks for a jump.
+      if (touch && source.role === 'orbit' && tapAt && source.at - tapAt <= TAP_GAP &&
+        Math.hypot(source.x - tapX, source.y - tapY) <= TAP_SLOP) source.double = true
     }
     prevent(e)
     active.set(id,source)
@@ -346,12 +359,36 @@ export function pointers(on, canvas, state, held, ui, invoke, feel=()=>{}) {
       ui.press(p.role,false)
     }
   }
+  // A double tap on the view: one jump, and the Jump mark flashes.
+  function doubleJump() {
+    if (state.paused) return
+    held.jump.set('tap',true)
+    held.jump.set('tap',false)
+    feel('jump')
+    if (!held.jump.value) {
+      ui.press('jump',true)
+      clearTimeout(tapPress)
+      tapPress = setTimeout(()=>{ tapPress = 0; ui.press('jump',false) },140)
+    }
+  }
   function up(e) {
     const p = active.get(e.pointerId)
     if (!p) return
     release(p)
-    if (p.role === 'tip' && e.type === 'pointerup' && still(p)) invoke('face')
-    if (p.role === 'map' && e.type === 'pointerup' && still(p)) invoke('map',e)
+    const tap = e.type === 'pointerup' && still(p)
+    if (p.role === 'tip' && tap) invoke('face')
+    if (p.role === 'map' && tap) invoke('map',e)
+    if (p.role !== 'orbit' || e.type !== 'pointerup') return
+    const now = performance.now()
+    if (!tap) { tapAt = 0; return }
+    if (p.double && now - p.at <= TAP_TIME) {
+      tapAt = 0
+      doubleJump()
+    } else if (now - p.at <= TAP_TIME) {
+      tapAt = now
+      tapX = p.x
+      tapY = p.y
+    }
   }
   on(canvas,'pointerdown',down)
   on(ui.pad,'pointerdown',down)
@@ -398,6 +435,12 @@ export function pointers(on, canvas, state, held, ui, invoke, feel=()=>{}) {
     dx = dy = zoom = backX = backY = 0
     spill.length = 0
     hand.reset()
+    tapAt = 0
+    if (tapPress) {
+      clearTimeout(tapPress)
+      tapPress = 0
+      ui.press('jump',false)
+    }
   }
   return {
     look, reset, get x(){return x}, get y(){return y}, get run(){return run}, get whip(){return whip},
@@ -405,6 +448,7 @@ export function pointers(on, canvas, state, held, ui, invoke, feel=()=>{}) {
     lock, pauseChanged, get restore(){return restore},
     get justExited(){return performance.now()-exited < 180},
     dispose(){
+      clearTimeout(tapPress)
       if (captured()) document.exitPointerLock()
       canvas.classList.remove('play-surface')
     }

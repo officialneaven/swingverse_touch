@@ -297,6 +297,9 @@ body:not(:has(>#open-full)) .ink-route .tip.by-clock {--t:192px}
   body:not(:has(>#open-full)) .ink-controls.touch :is(.cue,output) {top:calc(104px + var(--top))}
   body:not(:has(>#open-full)):has(.ink-route:not([hidden])) .ink-controls.touch :is(.cue,output) {top:calc(200px + var(--top))}
 }
+/* On a touch screen the how-to sits over the player, between the title card
+   and the thumbs, in any orientation. */
+.ink-controls.touch .play .cue {top:calc(var(--top) + 40vh)!important;width:max-content;max-width:calc(100vw - 24px)}
 `
 
 const markup = `<style>${style}</style>

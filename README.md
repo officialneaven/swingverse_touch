@@ -27,7 +27,7 @@ A **camera assist** can turn the view for you, on a keyboard, a touch screen or 
 | Look | Click to capture the mouse, right drag or arrow keys | Drag on the right | Right stick |
 | Zoom | Wheel | Pinch above the sticks | LB / RB |
 | Face the next checkpoint in a race | F (T works too) | Tap the arrow that points to it | Click the right stick |
-| Jump | Space | Jump | A |
+| Jump | Space | Jump, or double-tap the view | A |
 | Swing | Hold E | Hold Swing and drag to aim | Hold RT |
 | Dive | Hold Q or Ctrl | Hold Dive | Hold B |
 | Rope zip | Space in mid-air | Jump in mid-air | A in mid-air |
