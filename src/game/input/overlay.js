@@ -77,7 +77,8 @@ export function overlay(on, state, invoke, canPulse=false) {
   const corner = get('.corner')
   keep(corner, undefined, {home:root, pad:false})
   const output = get('output'), base = get('.stick'), knob = get('.stick i')
-  const swing = get('[data-hold="grip"] svg:last-child')
+  // The mark, not the ring behind it: the Swing button also carries a tag.
+  const swing = get('[data-hold="grip"] svg:not(.rim)')
   const settings = get('.settings'), full = get('.settings [data-do="fullscreen"]')
   const switches = SETTINGS.map(entry=>[entry,get('.settings [data-do="'+entry.do+'"]')])
   // While paused, the strip again at the foot of the screen for a keyboard

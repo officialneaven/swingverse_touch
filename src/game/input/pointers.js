@@ -163,10 +163,11 @@ export function pointers(on, canvas, state, held, ui, invoke, feel=()=>{}) {
   // A thumb held on the cluster has slid from one button onto another:
   // the first lets go and the second is pressed, as if it had lifted.
   function change(p, to) {
-    const offSwing = p === swing
+    const offSwing = p === swing, from = p.role
     settle(p)
-    held[p.role].set(p.id,false)
-    ui.press(p.role,false)
+    held[from].set(p.id,false)
+    // Another finger still on the same button keeps its mark lit.
+    if (![...active.values()].some(o => o !== p && o.role === from)) ui.press(from,false)
     if (p === swing) {
       swing = null
       aimX = aimY = whip = 0
@@ -356,7 +357,8 @@ export function pointers(on, canvas, state, held, ui, invoke, feel=()=>{}) {
       }
       settle(p)
       held[p.role].set(p.id,false)
-      ui.press(p.role,false)
+      // Another finger still on the same button keeps its mark lit.
+      if (![...active.values()].some(o => o.role === p.role)) ui.press(p.role,false)
     }
   }
   // A double tap on the view: one jump, and the Jump mark flashes.

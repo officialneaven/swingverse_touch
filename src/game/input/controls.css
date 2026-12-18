@@ -155,7 +155,7 @@
   transition:opacity .13s;
 }
 .ink-controls .rim {position:absolute;inset:0;width:100%;height:100%;z-index:-1}
-.ink-controls .play button svg:last-child {width:53%;height:53%}
+.ink-controls .play button svg:not(.rim) {width:53%;height:53%}
 /* Discord and Pause, on every device: at the right edge, ending the
    row of the count and the city switcher, as round pills (live.js). Fixed
    to the screen, they stay just where they are while paused, when the
