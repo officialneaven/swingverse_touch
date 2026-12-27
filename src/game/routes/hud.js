@@ -79,6 +79,18 @@ const style = `
   border-radius:3px;
   text-shadow:none;
 }
+/* The mission line under it in free roam (missions/index.js): the first one
+   not yet done, and how many are done. One line, cut with a tail if long. */
+.ink-route .mode .goal {
+  max-width:min(46vw,270px);
+  margin:0 4px;
+  overflow:hidden;
+  font:600 13px/1.2 Barlow,sans-serif;
+  color:var(--paper);
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  text-shadow:0 1px 2px #161328;
+}
 /* The key to start for the hand played with: R on a keyboard, View on a
    gamepad, and on a touch screen none, as Restart is on the pause menu. */
 .ink-route .mode .pad, .ink-route .mode.ready .start, .ink-route .mode:not(.ready) .wait {display:none}
@@ -321,6 +333,7 @@ const markup = `<style>${style}</style>
     <b>Free roam</b>
     <span class="how start"><kbd class="keys">R</kbd><kbd class="pad">View</kbd>Start course</span>
     <span class="how wait">Clock starts as you leave</span>
+    <span class="goal" hidden></span>
   </div>
   <div class="hint" role="status" hidden><span class="city"></span><span class="line">Hit every checkpoint</span></div>
   <div class="tip" aria-hidden="true">
@@ -370,7 +383,7 @@ function note(run) {
   return ''
 }
 
-export function hud(blocks,water,north) {
+export function hud(blocks,water,north,missions=null) {
   const root = document.createElement('aside')
   let controls = null
   root.className='ink-route'
@@ -379,7 +392,7 @@ export function hud(blocks,water,north) {
   const get = s=>root.querySelector(s)
   const watch=get('.watch'),leg=get('.leg'),total=get('.total'),timer=get('time'),caption=get('.note')
   const split=get('.split'),hint=get('.hint')
-  const label=get('.mode'),word=get('.mode b')
+  const label=get('.mode'),word=get('.mode b'),goal=get('.mode .goal')
   const named=get('.hint .city')
   const calm=matchMedia('(prefers-reduced-motion: reduce)')
   let fade=0
@@ -496,6 +509,11 @@ export function hud(blocks,water,north) {
     if (!racing) {
       text(word,modeWords(shown))
       if (label.classList.contains('ready')!==(shown==='ready')) label.classList.toggle('ready')
+      // The mission line: the first one not yet done, and the tally.
+      const go=missions?.()
+      const line=go ? (go.next ? 'Mission '+go.done+'/'+go.total+' · '+go.next.title : 'Missions '+go.done+'/'+go.total+' · All done') : ''
+      if (goal.hidden!==!line) goal.hidden=!line
+      if (line) text(goal,line)
     }
     if (run.hint) {
       const name=run.named?.() || cityName()

@@ -419,6 +419,12 @@ body:has(.ink-controls dialog[open])::after {
 .ink-controls .actions[data-n="3"] kbd {position:absolute;top:3px;right:3px;margin:0;font-size:11px;padding:1px 3px;min-width:0}
 .ink-controls .actions[data-n="4"] {flex-wrap:wrap;gap:8px}
 .ink-controls .actions[data-n="4"] button {flex:1 1 calc(50% - 5px)}
+/* Five, where the Leaderboard stands beside Missions: three a row, two below,
+   the mark above the word as three alone are, so the longest name fits. */
+.ink-controls .actions[data-n="5"] {flex-wrap:wrap;gap:8px}
+.ink-controls .actions[data-n="5"] button {flex:1 1 calc(33.333% - 6px);flex-direction:column;justify-content:center;height:56px;gap:2px;font-size:13px;padding-inline:2px}
+.ink-controls .actions[data-n="5"] span {line-height:1.1}
+.ink-controls .actions[data-n="5"] kbd {position:absolute;top:3px;right:3px;margin:0;font-size:11px;padding:1px 3px;min-width:0}
 .ink-controls .actions.make:not(:has(>:not([hidden]))) {display:none}
 /* The settings: round switches with a short name and the state under it,
    in one row, or two when there are too many for one (overlay.js counts
@@ -581,6 +587,7 @@ body:has(.ink-controls dialog[open])::after {
   .ink-controls .actions button {gap:5px;font-size:14px}
   .ink-controls .actions svg {width:18px;height:18px}
   .ink-controls .actions[data-n="3"] button {font-size:12.5px;padding-inline:2px}
+  .ink-controls .actions[data-n="5"] button {font-size:12.5px;gap:4px}
   .ink-controls .settings span {font-size:12px}
 }
 /* Too narrow for a key beside each action: a phone, or a small frame. */
@@ -611,6 +618,10 @@ body:has(.ink-controls dialog[open])::after {
   .ink-controls .actions[data-n="4"] {flex-wrap:nowrap}
   .ink-controls .actions[data-n="4"] button {flex:1 1 0;justify-content:center;gap:5px;font-size:14px;padding-inline:4px}
   .ink-controls .actions[data-n="4"] kbd {display:none}
+  /* Five in one row here too, closer set: a second row would push the card past a phone's height. */
+  .ink-controls .actions[data-n="5"] {flex-wrap:nowrap;gap:6px}
+  .ink-controls .actions[data-n="5"] button {flex:1 1 0;gap:4px;font-size:12.5px;padding-inline:2px}
+  .ink-controls .actions[data-n="5"] kbd {display:none}
   .ink-controls .settings {--cols:var(--n,5);margin-top:6px}
   .ink-controls .settings[data-n] {--cols:var(--n)}
   /* On its side, Get Updates is one band: the label and small line left, the field right. */
@@ -638,6 +649,10 @@ body:has(.ink-controls dialog[open])::after {
   .ink-controls:not(.touch) dialog>article:first-child .actions[data-n="4"] {flex-wrap:nowrap}
   .ink-controls:not(.touch) dialog>article:first-child .actions:is([data-n="3"],[data-n="4"]) button {flex:1 1 0;flex-direction:column;justify-content:center;height:54px;gap:3px;font-size:14px;padding-inline:4px}
   .ink-controls:not(.touch) dialog>article:first-child .actions:is([data-n="3"],[data-n="4"]) kbd {position:absolute;top:3px;right:3px;margin:0;font-size:11px;padding:1px 3px;min-width:0}
+  /* Five in one row, without the keys beside them. */
+  .ink-controls:not(.touch) dialog>article:first-child .actions[data-n="5"] {flex-wrap:nowrap}
+  .ink-controls:not(.touch) dialog>article:first-child .actions[data-n="5"] button {flex:1 1 0;flex-direction:column;justify-content:center;height:56px;gap:3px;font-size:13px;padding-inline:3px}
+  .ink-controls:not(.touch) dialog>article:first-child .actions[data-n="5"] kbd {position:absolute;top:3px;right:3px;margin:0;font-size:11px;padding:1px 3px;min-width:0}
   .ink-controls:not(.touch) dialog>article:first-child .actions.make {margin-top:8px}
   .ink-controls:not(.touch) dialog>article:first-child .actions.make button {height:40px}
   .ink-controls:not(.touch) dialog>article:first-child .settings {margin-top:8px}

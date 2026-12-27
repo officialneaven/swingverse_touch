@@ -1,0 +1,77 @@
+/* The Missions panel (panel.js): in the pause card, placed as the Character
+   panel is, on the card's own paper, ink and type. The list scrolls inside
+   the card so the heading and Back stay put. */
+.ink-controls .missions {outline:none}
+.ink-controls .missions header {margin:0;padding-bottom:11px}
+.ink-controls .missions h2 {font-size:34px}
+.ink-controls .missions header button {height:44px;min-height:44px}
+.ink-controls .missions .tally {margin:0;font:500 14px/1.2 Barlow,sans-serif;color:#5a3340}
+.ink-controls .missions .tally b {font:italic 800 20px/1 'Barlow Condensed',sans-serif;color:var(--ink)}
+.ink-controls .missions .bar {
+  height:8px;
+  margin:6px 0 10px;
+  background:#fff8e6;
+  border:2px solid var(--ink);
+  overflow:hidden;
+}
+.ink-controls .missions .bar i {display:block;height:100%;background:var(--sun)}
+.ink-controls .missions .list {
+  list-style:none;
+  margin:0;
+  padding:0;
+  display:grid;
+  gap:6px;
+  max-height:min(54vh,430px);
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  touch-action:pan-y;
+}
+.ink-controls .missions .list li {
+  display:grid;
+  grid-template-columns:24px minmax(0,1fr) auto;
+  align-items:start;
+  gap:4px 8px;
+  padding:7px 9px 8px;
+  background:#fff8e6;
+  border:2px solid var(--ink);
+}
+.ink-controls .missions .list li.done {background:#ffe4bd;opacity:.78}
+.ink-controls .missions .mark {
+  width:24px;
+  height:24px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  border-radius:50%;
+  border:2px solid var(--ink);
+  background:none;
+}
+.ink-controls .missions .done .mark {background:var(--ink);color:var(--sun)}
+.ink-controls .missions .mark svg {width:14px;height:14px}
+.ink-controls .missions .words {min-width:0}
+.ink-controls .missions .words b {
+  display:block;
+  font:italic 800 18px/1.05 'Barlow Condensed',sans-serif;
+  letter-spacing:.02em;
+  text-transform:uppercase;
+  color:var(--ink);
+}
+.ink-controls .missions .words p {margin:2px 0 0;font:500 13px/1.25 Barlow,sans-serif;color:#5a3340}
+.ink-controls .missions small {
+  padding-top:2px;
+  font:600 12.5px/1.2 Barlow,sans-serif;
+  font-variant-numeric:tabular-nums;
+  color:#5a3340;
+  white-space:nowrap;
+  text-align:right;
+}
+.ink-controls .missions .done small {color:var(--ink);font-weight:700}
+@media (max-height:575px) and (min-width:540px) {
+  .ink-controls .missions header {padding-bottom:7px}
+  .ink-controls .missions h2 {font-size:28px}
+  .ink-controls .missions header button {height:38px;min-height:38px}
+  .ink-controls .missions .list {max-height:min(46vh,260px)}
+  .ink-controls .missions .list li {padding:4px 8px 5px}
+  .ink-controls .missions .words b {font-size:16px}
+  .ink-controls .missions .words p {font-size:12px}
+}

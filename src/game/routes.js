@@ -240,7 +240,7 @@ export function createRoutes(ctx, own = chosen) {
       return
     }
     trail ??= marks()
-    panel ??= hud(blocks,water,north)
+    panel ??= hud(blocks,water,north,()=>ctx.missions)
     trail.draw(camera,run)
     // A player's start orb, in gold, from outside it (courses/start.js),
     // once the body has been placed. The cities' summit roofs need no mark.

@@ -15,7 +15,7 @@ const order = text => [...text.matchAll(/<button\b([^>]*)>/g)].map(([,attrs])=>
 const between = (text, from, to) => text.slice(text.indexOf(from), text.indexOf(to, text.indexOf(from)))
 
 test('the card reads: Resume, the actions, the settings, then Get Updates',()=>{
-  assert.deepEqual(order(html),['resume','reset','board','entry','maker','leaveCourse','ownCourse',...SETTINGS.map(s=>s.do)])
+  assert.deepEqual(order(html),['resume','reset','board','missions','entry','maker','leaveCourse','ownCourse',...SETTINGS.map(s=>s.do)])
   const at = needle => html.indexOf(needle)
   assert(at('<header>') < at('class="actions"'))
   assert(at('class="actions"') < at('class="settings"'))
@@ -25,6 +25,8 @@ test('the card reads: Resume, the actions, the settings, then Get Updates',()=>{
   const actions = between(html,'class="actions"','class="settings"')
   assert.match(actions,/data-do="reset"[^>]*aria-keyshortcuts="R"[\s\S]*<span>Restart<\/span><kbd>R<\/kbd>/)
   assert.match(actions,/data-do="board"[^>]*aria-keyshortcuts="Tab"[\s\S]*<span>Leaderboard<\/span><kbd>Tab<\/kbd>/)
+  // Missions stands beside them, its mark a flag on a pole.
+  assert.match(actions,/data-do="missions" type="button">\s*<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 2\.4[^"]*"\/><\/svg><span>Missions<\/span>/)
   // The Course Builder stands with them, last, its mark a few bricks.
   const first = between(html,'class="actions"','class="actions make"')
   assert.match(first,/<button class="entry"[\s\S]*data-do="maker" type="button">\s*<svg aria-hidden="true" viewBox="0 0 24 24"><path d="m1\.8 13\.9[^"]*"\/><\/svg><span>Course Builder<\/span>\s*<\/button>\s*<\/div>/)

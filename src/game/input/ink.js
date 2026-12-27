@@ -19,6 +19,8 @@ const marks = {
   reset: '<path d="M4 10A9.2 9.2 0 0 1 21 8.7c4 13-15 18-18 5.1 6.5 11 18.4 4 15-4.4-2.2-5.7-10-4.7-11.8.8l3.9 1-8.4 1.4L1 4z"/>',
   // A course of orbs: two, and the way between them.
   course: '<path class="line" style="stroke-dasharray:2.2 2.6" d="M8.6 14.6Q11 8.6 14.8 8.2"/><circle cx="6.2" cy="17.6" r="3.9"/><circle class="line" cx="17.8" cy="6.4" r="3.6"/>',
+  // Missions: a flag on a pole.
+  goal: '<path d="M5 2.4 6.8 2l.4 20H4.9zM8 3.4l11.4 1.5-2.6 4.4 3 4.5L8 15.6z"/>',
   // The Course Builder: three bricks, two laid and one on top across them.
   brick: '<path d="m1.8 13.9 9.4-.3.2 7-9.5.2zm11-.3 9.4.1-.1 7-9.3-.1zM6.7 5.4l10.6-.3.2 6.9-10.7.2z"/>',
   // A map folded in three.

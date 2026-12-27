@@ -76,6 +76,7 @@ export function markup({signup=false, state={}, device={}, mode='keys'}={}) {
         <div class="actions">
           ${button('reset','Restart','reset','R')}
           ${button('board','Leaderboard','trophy','Tab')}
+          ${button('missions','Missions','goal')}
           <button class="entry" type="button" hidden><i class="swatch"></i><span></span></button>
           ${button('maker','Course Builder','brick')}
         </div>

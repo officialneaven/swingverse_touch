@@ -26,6 +26,8 @@ import {leaderboard,ownBest,player,follow} from './game/routes/board.js'
 import {savedBest} from './game/routes.js'
 import {closet} from './game/closet.js'
 import {webs,swatch} from './game/fiber/webs.js'
+import {missions} from './game/missions/index.js'
+import {missionsPanel} from './game/missions/panel.js'
 import {racePanel} from './game/routes/panel.js'
 import {usernameSection} from './game/routes/username.js'
 import {island,remember,linkedMap,mapName,cities} from './map.js'
@@ -232,6 +234,12 @@ function realtime(ctx,game,wardrobe){
   const looking=()=>lookOf(wardrobe)
   const stats=playStats(looking)
   const {state,race}=game
+  // Free-roam missions, kept in this browser (game/missions): what the
+  // pause menu's Missions button lists, and the HUD's one line names.
+  const goals=missions({city:mapName})
+  ctx.missions=goals
+  addEventListener('pagehide',()=>goals.flush())
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)goals.flush()})
   // One record per race attempt, beside the play counts and under their switch.
   const attempts=raceAttempts(stats,race,()=>({course:chosen.version,physics:chosen.physics,input:ui.device,
     assist:assist.on,tier:low?'low':'high',veteran:!!savedBest()}),looking)
@@ -296,6 +304,8 @@ function realtime(ctx,game,wardrobe){
     },
     toggleHaptics(){pulse.set(!pulse.on);sync()},
     board(){tabbed=false;panel.board('menu')},
+    // The pause menu's Missions button: what there is to do in this city.
+    missions(){if(state.paused)ui.menu.openPanel('menu','missions')},
     // Tab, from play or the pause menu: the leaderboard, and Tab again to leave it.
     leaderboard(){
       if(!board.available)return
@@ -416,6 +426,7 @@ function realtime(ctx,game,wardrobe){
   const panel=racePanel({host:ui.menu.raceCard,board,view:ui.menu.view,device:()=>ui.device,
     outfits:()=>ui.menu.openPanel('race')})
   ui.menu.raceKeys=panel.navigate
+  ui.menu.offer(missionsPanel({goals}),'missions')
   const chart=atlas({host:ui.menu.atlasCard,view:ui.menu.view,race,routes:()=>game.routes,camera:ctx.camera,
     motor:game.motor,low,device:()=>ui.device,trip:{free:roams,ends:running,aim:(x,z)=>aim(x,z,city()),go:travel}})
 
@@ -593,6 +604,13 @@ function realtime(ctx,game,wardrobe){
         prize=wardrobe.finish(race.result.time)
       }
     }
+    // Missions completed since the last frame: one note, one bright bell.
+    const done=[]
+    for(let m;(m=goals.poll());)done.push(m.title)
+    if(!done.length)return
+    ui.say('Mission complete: '+done.join(' · '),3000)
+    sound.effect((bell,out)=>chime(bell,out,7,false))
+    ui.rumble?.(.3,.6,100)
   }
 
   function resume(){
@@ -690,6 +708,15 @@ function realtime(ctx,game,wardrobe){
       dancing.watch()
       ui.feel?.(game.motor.action)
       stats?.step(input,ui.device,game.motor.action,game.challengeOn,game.finished,beat,clock)
+      // Free-roam missions see the same step (game/missions).
+      const a=game.motor.action, p=game.motor.position
+      goals.step({x:p.x, z:p.z,
+        speed:a.mode==='ground'||a.mode==='land'||a.mode==='swim' ? game.motor.runSpeed : game.motor.velocity.length(),
+        mode:a.mode, move:a.move, anchor:a.anchor,
+        corner:!!(a.cornerLeft||a.cornerRight),
+        climb:!!(a.ascent||a.mode==='wall'||a.mode==='vault'||a.move==='wallrun'),
+        race:{state:race.state, result:race.result},
+        best:race.best?.at(-1) ?? null},beat)
       attempts?.step(!!(input.x||input.y||input.jump||input.grip||input.dive),beat)
       if(courseRace)courseAttempts?.step(!!(input.x||input.y||input.jump||input.grip||input.dive),beat)
       pending-=beat
