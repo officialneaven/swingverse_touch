@@ -98,6 +98,13 @@
   Referrer-Policy: strict-origin-when-cross-origin
   Content-Security-Policy: frame-ancestors 'none'
   X-Frame-Options: DENY
+/sw.js
+  Content-Type: text/javascript
+  Cache-Control: no-cache
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Content-Security-Policy: frame-ancestors 'none'
+  X-Frame-Options: DENY
 /share.jpg
   Content-Type: image/jpeg
   Cache-Control: public,max-age=2592000
