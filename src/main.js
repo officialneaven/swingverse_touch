@@ -245,7 +245,7 @@ function realtime(ctx,game,wardrobe){
     assist:assist.on,tier:low?'low':'high',veteran:!!savedBest()}),looking)
   // A finished run goes on the board from its results card.
   const board=leaderboard()
-  let card=0,tabbed=false,prize=[]
+  let card=0,tabbed=false,prize=[],missionNotes=[]
   // Courses players make (game/courses), once loaded, and the attempts at a
   // published one, recorded as the city's are, under its key.
   let courses=null,coming=null,courseRace=null,courseKey=null,courseAttempts=null
@@ -279,6 +279,8 @@ function realtime(ctx,game,wardrobe){
         courses?.roam()
       }
       sync()
+      // Mission notes held back by the finish card show now that it is gone.
+      tellMissions()
     },
     quality(){gfx.cycle();sync()},
     // The pause menu's FPS switch: 30 or 60 drawn frames a second.
@@ -608,9 +610,17 @@ function realtime(ctx,game,wardrobe){
     const done=[]
     for(let m;(m=goals.poll());)done.push(m.title)
     if(!done.length)return
-    ui.say('Mission complete: '+done.join(' · '),3000)
     sound.effect((bell,out)=>chime(bell,out,7,false))
     ui.rumble?.(.3,.6,100)
+    // At the end of a run the results card covers the foot of the screen:
+    // the note waits and shows when the card closes (tellMissions).
+    if(race.finished||courses?.finished){missionNotes.push(...done);return}
+    ui.say('Mission complete: '+done.join(' · '),3000)
+  }
+  // Mission notes held while a result was on its way up or open.
+  function tellMissions(){
+    if(!missionNotes.length)return
+    ui.say('Mission complete: '+missionNotes.splice(0).join(' · '),3000)
   }
 
   function resume(){
@@ -618,6 +628,7 @@ function realtime(ctx,game,wardrobe){
     ui.reset()
     state.paused=false
     sync()
+    tellMissions()
   }
   function sync(){
     ui.sync({...state,sound:sound.on,music:sound.music,assist:assist.on,haptics:pulse.on,multiplayer:online.on,
