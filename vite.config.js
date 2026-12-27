@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite'
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
+import { gzipSync } from 'node:zlib'
 import sharp from 'sharp'
 import { framed, fullGame, newTab, plainClick, tabKey, guardLink } from './src/card.js'
 import { count as phrases } from './src/sound/phrases.js'
@@ -202,6 +203,68 @@ function bootstrap(html,version){
 </body>`)
 }
 
+// The service worker of the static build, written to out/sw.js. The shell
+// (the page, its scripts, styles, fonts and icons) is kept in a cache named
+// for the build's version, cleared on the next build's activation; fetched
+// files (city tiles, scene blocks, music, faces) stay in a second cache that
+// survives builds, since their names carry their content. The page and the
+// island's index and plan are read from the network first when online, and
+// from the cache when the network fails.
+function serviceWorker(shell,version){
+  return `// swingverse service worker. Written by the build (vite.config.js).
+'use strict'
+const VERSION=${JSON.stringify(version)}
+const SHELL=${JSON.stringify(shell)}
+const ROOT=self.registration.scope
+const CACHE='swingverse-shell-'+VERSION,FILES='swingverse-files-v1'
+const ok=res=>res&&res.status===200&&(res.type==='basic'||res.type==='default')
+const open=name=>caches.open(name)
+const fixed=new Set(['share.jpg','manifest.webmanifest','favicon.ico','apple-touch-icon.png','icon-192.png','icon-512.png'])
+const cacheable=path=>path.startsWith('assets/')||path.startsWith('island/')||path.startsWith('scene/')||fixed.has(path)
+async function put(name,key,res){if(!ok(res))return res;const c=await open(name);await c.put(key,res.clone());return res}
+async function network(req,name,key){
+  try{return await put(name,key??req,await fetch(req))}
+  catch(error){const hit=await (await open(name)).match(key??req);if(hit)return hit;throw error}
+}
+self.addEventListener('install',event=>{
+  event.waitUntil(open(CACHE).then(c=>c.addAll(SHELL.map(path=>new URL(path,ROOT).href))).then(()=>self.skipWaiting()))
+})
+self.addEventListener('activate',event=>{
+  event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('swingverse-shell-')&&key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim()))
+})
+self.addEventListener('fetch',event=>{
+  const req=event.request
+  if(req.method!=='GET')return
+  const url=new URL(req.url),root=new URL(ROOT)
+  if(url.origin!==root.origin||!url.pathname.startsWith(root.pathname))return
+  if(req.headers.has('range'))return
+  const path=url.pathname.slice(root.pathname.length)
+  if(req.mode==='navigate'){
+    event.respondWith(network(req,CACHE,ROOT+'index.html'))
+    return
+  }
+  if(path==='island/index.json'||path==='island/plan.json'){
+    event.respondWith(network(req,FILES,ROOT+path))
+    return
+  }
+  event.respondWith((async()=>{
+    if(cacheable(path)){
+      const hit=await (await open(FILES)).match(req)
+      if(hit)return hit
+    }
+    try{
+      const res=await fetch(req)
+      return cacheable(path)?await put(FILES,req,res):res
+    }catch(error){
+      const cached=await (await open(CACHE)).match(req)
+      if(cached)return cached
+      throw error
+    }
+  })())
+})
+`
+}
+
 // Each build mode writes its own directory under out/, so tests and
 // captures never overwrite the build you are playing or deploying.
 const outputs={
@@ -276,7 +339,12 @@ export default defineConfig(({command,mode})=>{
       // The island map's tiles, made by tools/island from open city data.
       name:'island',
       writeBundle({dir:out}){
-        if(existsSync('data/island/index.json'))cpSync('data/island',out+'/island',{recursive:true,filter:src=>!src.endsWith('.md')&&!src.endsWith('centreline.json')&&!src.endsWith('zones.json')})
+        if(!existsSync('data/island/index.json'))return
+        cpSync('data/island',out+'/island',{recursive:true,filter:src=>!src.endsWith('.md')&&!src.endsWith('centreline.json')&&!src.endsWith('zones.json')&&!src.endsWith('plan.json')})
+        // The street plan is written gzipped: hosts that do not compress JSON
+        // (GitHub Pages) send 0.8 MB instead of 2.5 MB. plan.js and the tile
+        // worker decompress it by its gzip header, so a plain copy also works.
+        writeFileSync(out+'/island/plan.json',gzipSync(readFileSync('data/island/plan.json'),{level:9}))
       }
     },{
       name:'scene-blocks',
@@ -285,6 +353,21 @@ export default defineConfig(({command,mode})=>{
         for(const [pack,parts] of blocks)for(const {url,offset,length} of parts){
           writeFileSync(out+'/'+url,pack.subarray(offset,offset+length))
         }
+      }
+    },{
+      // The static build's service worker: no server of its own on GitHub
+      // Pages, so the device keeps what the game loads (serviceWorker above).
+      name:'service-worker',
+      writeBundle({dir:out}){
+        if(!plain||capture)return
+        const shell=['index.html','manifest.webmanifest','favicon.ico','apple-touch-icon.png','icon-192.png','icon-512.png','share.jpg']
+        for(const name of readdirSync(out+'/assets').sort())if(/\.(js|css|woff2?)$/.test(name))shell.push('assets/'+name)
+        // The scene blocks, made before the worker exists, and the island's
+        // index and plan: kept too, so the first visit is enough to play offline.
+        if(existsSync(out+'/scene'))for(const name of readdirSync(out+'/scene').sort())shell.push('scene/'+name)
+        for(const name of ['island/index.json','island/plan.json'])if(existsSync(out+'/'+name))shell.push(name)
+        const version=hash(shell.join('\n')+readFileSync(out+'/index.html'))
+        writeFileSync(out+'/sw.js',serviceWorker(shell,version))
       }
     },{
       // Deployed, the asset host sends the files by itself, with the headers

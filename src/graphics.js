@@ -5,7 +5,29 @@ import {createHud} from './hud.js'
 // The page's side of live quality: the saved Graphics choice, the lighter
 // tier after a lost context or a killed load, and the governor and HUD for
 // the frame loop.
-const modeKey='swing-quality',lostKey='swing-lost',loadKey='swing-loading'
+const modeKey='swing-quality',lostKey='swing-lost',loadKey='swing-loading',fpsKey='swing-fps'
+
+// The frame-rate switch (the pause menu's FPS): 30 frames a second, on by
+// default on a phone or tablet, where fewer drawn frames is the largest
+// saving in heat and battery; 60 elsewhere. Kept in this browser once chosen.
+export function frameCap({coarse=false}={}){
+  let on=coarse
+  try{
+    const saved=localStorage.getItem(fpsKey)
+    if(saved==='30')on=true
+    else if(saved==='60')on=false
+  }catch{/* Storage unavailable. This page only. */}
+  return {
+    get on(){return on},
+    // Milliseconds one drawn frame may take, 0 when uncapped.
+    get ms(){return on?1000/30:0},
+    toggle(){
+      on=!on
+      try{localStorage.setItem(fpsKey,on?'30':'60')}catch{/* This page only. */}
+      return on
+    }
+  }
+}
 
 // The crash guard. A phone that runs out of memory kills the tab outright:
 // no lost context, no error, often an automatic reload into the same crash.
@@ -84,7 +106,9 @@ export function graphics(params,proof,{capPhoneHigh=false,city=''}={}){
   const step=proof?0:stepAfter(stored(local,loadKey),now)
   const coarse=matchMedia('(pointer:coarse)').matches
   // ?quality=auto|high|low overrides the saved pause-menu choice for one visit.
-  let mode=[params.get('quality'),proof?null:stored(local,modeKey)].find(m=>modes.includes(m))??'auto'
+  // A phone or tablet opens Low, with the lighter tier and the fewest pixels.
+  let mode=[params.get('quality'),proof?null:stored(local,modeKey)].find(m=>modes.includes(m))??(coarse&&!proof?'low':'auto')
+  const fps=frameCap({coarse:coarse&&!proof})
   if(step>=1&&mode==='high'){
     mode='auto'
     if(stored(local,modeKey)==='high')stored(local,modeKey,null)
@@ -151,7 +175,7 @@ export function graphics(params,proof,{capPhoneHigh=false,city=''}={}){
   }
 
   return {
-    quality,low,recovering,step,
+    quality,fps,low,recovering,step,
     // Whether the card gets the city a piece at a time while the page loads
     // (render/portions.js):
     // on the light tier of a phone or tablet, and in the light capture build.
@@ -238,7 +262,7 @@ export function graphics(params,proof,{capPhoneHigh=false,city=''}={}){
       const ms=median(gpu),cpuMs=median(cpu)
       const {lowest}=resolution(quality,w,h,devicePixelRatio)
       const floorOf=l=>Math.max(lowest*.8,1-(1-lowest)*levels[l].floor)
-      const from=startFrom(ms,{cpuMs,level:quality.level,last:quality.range[1],floorOf})
+      const from=startFrom(ms,{cpuMs,level:quality.level,last:quality.range[1],floorOf,goal:fps.on?30:50})
       started=from.level>quality.level||from.scale<1?'lower':'top'
       quality.setLevel(from.level)
       quality.scale=from.scale
@@ -248,13 +272,14 @@ export function graphics(params,proof,{capPhoneHigh=false,city=''}={}){
     // change size: a new scale, level or mode. arriving() says whether a
     // streamed world is still arriving: no step is judged while it does, and
     // on the light tier the render scale and the level wait for it too
-    // (quality.js, arrival).
-    pace(renderer,resized,arriving=null){
+    // (quality.js, arrival). cap(), if given, is the frame-rate switch's cap
+    // in frames a second, or null.
+    pace(renderer,resized,arriving=null,cap=null){
       // A desktop that started low on climb=on climbs while the world arrives.
       // The world's arrival as the governor last asked about it.
       let late=false
       const ask=arriving&&(()=>late=!!arriving())
-      const governor=createGovernor(quality,{arriving:ask,waits:low,climbs:climb==='on'&&!low})
+      const governor=createGovernor(quality,{arriving:ask,waits:low,climbs:climb==='on'&&!low,cap})
       const hud=params.has('hud')?createHud(quality,renderer,governor):null
       quality.on(resized)
       // With climb, a level and scale held for keep.settle seconds of play

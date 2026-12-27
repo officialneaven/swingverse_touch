@@ -1,5 +1,6 @@
 // Which city the page builds: the player's last, kept in this browser, else
-// Manhattan, which is also what a browser that keeps nothing gets. The
+// Sunset City on a phone or tablet (the lighter city to open) and Manhattan
+// on a computer, which is also what a browser that keeps nothing gets. The
 // address names it only in a link to a course a player made, whose city it
 // is (#c=..., game/courses/code.js), or in an invite to a room of a city
 // (#room=..., crowd/rooms.js). A capture build alone takes ?map= (its
@@ -20,6 +21,8 @@ const fragment = () => typeof location === 'undefined' ? '' : location.hash
 // The city of a course in a link: its first letters, `#c=1m.` or `#c=1s.`.
 const course = /^#c=1([ms])\./
 export const linkedMap = (hash=fragment()) => ({m:'manhattan',s:'sunset'})[course.exec(hash)?.[1]] ?? null
+// A phone or tablet: its finger is the pointer.
+const coarse = () => { try { return typeof matchMedia === 'function' && matchMedia('(pointer:coarse)').matches } catch { return false } }
 
 export function chosenMap(search=here(),hash=fragment()) {
   try {
@@ -30,7 +33,7 @@ export function chosenMap(search=here(),hash=fragment()) {
     if (room) return room.city
     const stored = typeof localStorage === 'undefined' ? null : localStorage.getItem(key)
     if (names.includes(stored)) return stored
-    return asked?.has('proof') ? 'sunset' : 'manhattan'
+    return asked?.has('proof') || coarse() ? 'sunset' : 'manhattan'
   } catch {
     return 'manhattan'
   }

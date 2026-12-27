@@ -74,3 +74,22 @@ test('a browser starts with the radio as it was left, and asking for it turns th
     assert.equal(store.map.size,0)
   } finally { restore() }
 })
+
+test('a phone or tablet starts with the radio off, and remembers it when turned on',async()=>{
+  const before = globalThis.matchMedia
+  globalThis.matchMedia = q => ({matches:q === '(pointer:coarse)'})
+  try {
+    const {sound:s, store, restore} = await sound()
+    try {
+      assert.deepEqual([s.on,s.music],[true,false])
+      s.toggleMusic()
+      assert.deepEqual([s.on,s.music],[true,true])
+      assert.deepEqual([...store.map],[['swing-tune','on']])
+    } finally { restore() }
+    const again = await sound({'swing-tune':'on'})
+    try { assert.deepEqual([again.sound.on,again.sound.music],[true,true]) } finally { again.restore() }
+  } finally {
+    if (before === undefined) delete globalThis.matchMedia
+    else globalThis.matchMedia = before
+  }
+})

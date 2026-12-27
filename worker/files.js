@@ -18,6 +18,8 @@ export const fixed={
   '/icon-192.png':['/icon-192.png','image/png',day],
   '/icon-512.png':['/icon-512.png','image/png',day],
   '/manifest.webmanifest':['/manifest.webmanifest','application/manifest+json',day],
+  // The static build's service worker: never kept stale, so a new build is picked up.
+  '/sw.js':['/sw.js','text/javascript','no-cache'],
   '/share.jpg':['/share.jpg','image/jpeg','public,max-age=2592000']
 }
 // What the build writes under /assets/, by extension, with the type each is

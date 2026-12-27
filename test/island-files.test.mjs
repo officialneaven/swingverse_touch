@@ -1,7 +1,9 @@
 // The island map loads its tile index and its street plan as plain files;
 // both must come through the Worker, or the map cannot start.
 import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
 import test from 'node:test'
+import {gzipSync} from 'node:zlib'
 import worker from '../worker/index.js'
 
 const ASSETS={async fetch(request){
@@ -32,4 +34,15 @@ test('a missing island file fails by its name and status',async()=>{
   globalThis.fetch=async()=>new Response(null,{status:404})
   try{await assert.rejects(needJSON('https://example.com/island/plan.json'),/^Error: plan\.json 404$/)}
   finally{globalThis.fetch=real}
+})
+
+test('a gzipped street plan reads as the plain one does',async()=>{
+  const {needJSON,readPlan}=await import('../src/island/plan.js')
+  const plain=readFileSync(new URL('../data/island/plan.json',import.meta.url))
+  const real=globalThis.fetch
+  globalThis.fetch=async()=>new Response(gzipSync(plain))
+  try{
+    const plan=readPlan(await needJSON('https://example.com/island/plan.json'))
+    assert.ok(plan.streets.length>0&&plan.blocks.length>0)
+  }finally{globalThis.fetch=real}
 })

@@ -113,7 +113,10 @@ export const arrival={quiet:1.5,most:10}
 // desktop that needs fewer pixels takes them at once; a phone, whose frames
 // the arrival itself slows, waits. climbs: a step up need not wait for the
 // world either, on clear headroom (for a device that started low).
-export function createGovernor(quality,{goal=50,now=()=>performance.now(),arriving=null,waits=true,climbs=false}={}){
+// cap, when given, returns the frame rate the page draws at most (30 for the
+// frame-rate switch): the best rate the device can show then, so the governor
+// settles there instead of shedding for a rate the cap will not let pass.
+export function createGovernor(quality,{goal=50,now=()=>performance.now(),arriving=null,waits=true,climbs=false,cap=null}={}){
   // peak is the best rate this device has shown lately. A display capped at
   // 30 Hz, or a frame bound by something quality cannot change, lowers it, so
   // the governor settles for what is achievable instead of shedding forever.
@@ -167,19 +170,21 @@ export function createGovernor(quality,{goal=50,now=()=>performance.now(),arrivi
   // began: the whole descent when the rate is no better than where it began,
   // however many single windows seemed to gain on the way down; otherwise
   // the steps after the last one that helped.
-  function undo(time,whole){
+  function undo(time,whole,capped){
     const at=whole?descent.from:descent.at,best=whole?descent.start:descent.best
     // Fewer pixels did not help, and the main thread is a good part of the
     // frame: treat it as the limit. A frame the main thread leaves mostly
     // idle is set by neither, and sheds nothing for it.
     if(at.effort===quality.effort&&busy>.4)mainUntil=time+30
-    peak=Math.max(24,best)
+    peak=Math.min(Math.max(24,best),capped||60)
     descent=trial=null
     good=0
     return place(at.level,at.scale,at.effort)
   }
 
   function frame(seconds,cpuMs=0){
+    const capped=cap?.()||null
+    if(capped&&peak>capped)peak=capped
     if(arriving?.())arrived=now()/1000
     if(settle>0){settle--;return false}
     spans.push(Math.min(.28,seconds));works.push(cpuMs)
@@ -211,12 +216,12 @@ export function createGovernor(quality,{goal=50,now=()=>performance.now(),arrivi
 
     // Three steps or more that have not raised the rate, over two windows
     // against the two the descent began from, bought nothing at all.
-    if(descent&&!waiting&&descent.steps>=3&&pair<gained())return undo(time,true)
+    if(descent&&!waiting&&descent.steps>=3&&pair<gained())return undo(time,true,capped)
     if(trial&&!waiting){
       // Did the last step down buy anything? Two in a row that did not mean
       // the rate is set elsewhere: go back (see undo).
       if(fps>=trial.fps*1.04){descent.best=fps;descent.at=state();descent.misses=0}
-      else if(++descent.misses>=2)return undo(time,pair<descent.start*1.04)
+      else if(++descent.misses>=2)return undo(time,pair<descent.start*1.04,capped)
       trial=null
     }
     if(fps<shed){
@@ -243,7 +248,7 @@ export function createGovernor(quality,{goal=50,now=()=>performance.now(),arrivi
       const moved=down(fps,bound)
       // Nothing left to shed but what waits for the world.
       if(moved===null&&waiting)return false
-      if(moved===null&&descent&&descent.misses)return undo(time,pair<descent.start*1.04)
+      if(moved===null&&descent&&descent.misses)return undo(time,pair<descent.start*1.04,capped)
       if(moved===null){
         // Nothing left to shed. Let the expected rate drift down to this one.
         peak=Math.max(24,peak-(peak-fps)*.3)
@@ -260,7 +265,7 @@ export function createGovernor(quality,{goal=50,now=()=>performance.now(),arrivi
       // its gain. Without this, windows that fall short of the goal by chance
       // would take a step each and the ones that clear it would keep them.
       if(descent&&!trial&&!waiting&&++descent.calm>=3){
-        if(pair<gained())return undo(time,true)
+        if(pair<gained())return undo(time,true,capped)
         descent=null
       }
       if(fps>=raise&&(busy<.5||quality.effort>0)){

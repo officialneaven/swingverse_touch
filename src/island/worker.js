@@ -19,6 +19,7 @@ import {suppressor} from './seams.js'
 import {grounds} from './ground/index.js'
 import {area,reverse} from './polygon.js'
 import {planFile} from './planFile.js'
+import {unzipped} from './plan.js'
 import {waterfront} from './water/walk.js'
 
 async function bytes(url) {
@@ -39,7 +40,9 @@ async function shoreOf(base) {
 }
 async function planOf(base) {
   if (!base) return null
-  plan ??= fetch(new URL('plan.json',base)).then(r => r.ok ? r.arrayBuffer() : null).then(buffer => buffer ? planFile(buffer) : null)
+  // The plan may be sent gzipped (plan.js, unzipped).
+  plan ??= fetch(new URL('plan.json',base)).then(r => r.ok ? r.arrayBuffer() : null)
+    .then(async buffer => buffer ? planFile(await unzipped(buffer)) : null)
     .catch(error => { console.error('Island plan:',error); return null })
   return plan
 }

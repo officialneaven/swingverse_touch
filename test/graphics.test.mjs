@@ -194,13 +194,17 @@ test('in Manhattan a phone\'s High keeps to the light tier\'s pixels and samples
   browser({coarse:true})
   const auto=open('',false,{capPhoneHigh:true})
   assert.equal(resolution(auto.quality,390,844,3).nominal,capped)
-  // Changing the mode in the pause menu keeps the cap.
+  // A phone opens Low; changing the mode in the pause menu keeps the cap.
+  assert.equal(auto.quality.mode,'low')
+  auto.cycle()
+  assert.equal(auto.quality.mode,'auto')
   auto.cycle()
   assert.equal(auto.quality.mode,'high')
   assert.equal(auto.quality.samples,0)
   assert.equal(auto.quality.budget.most,budgets.low.most)
   // Auto and Low on the phone are as before.
   auto.cycle()
+  assert.equal(auto.quality.mode,'low')
   assert.equal(auto.quality.budget,budgets.low)
 })
 
@@ -297,7 +301,7 @@ function play(g,seconds,arriving=()=>false){
 test('Auto chooses its own start on a phone or tablet, an iPad that calls itself a Mac included',()=>{
   for(const shape of [{coarse:true},{coarse:true,memory:undefined}]){
     browser(shape)
-    const g=open('',false,{city:'manhattan'})
+    const g=open('quality=auto',false,{city:'manhattan'})
     assert.equal(g.started,null)
     const before=[g.quality.level,g.quality.scale]
     assert.ok(view(g),'it measures')
@@ -322,7 +326,7 @@ test('a desktop, a touch-screen laptop with a mouse, a chosen level and climb=of
   }
   // A phone's measure that finds room leaves the top.
   browser({coarse:true})
-  const fast=open('',false,{city:'manhattan'})
+  const fast=open('quality=auto',false,{city:'manhattan'})
   let t=0
   const now=performance.now
   performance.now=()=>t
@@ -333,7 +337,7 @@ test('a desktop, a touch-screen laptop with a mouse, a chosen level and climb=of
 
 test('a phone keeps the step it settles on once the world has arrived, and starts there next time',()=>{
   const b=browser({coarse:true})
-  const g=open('',false,{city:'manhattan'})
+  const g=open('quality=auto',false,{city:'manhattan'})
   view(g)
   // A world that keeps arriving keeps nothing: the start was never free to climb.
   play(g,60,()=>true)
@@ -342,7 +346,7 @@ test('a phone keeps the step it settles on once the world has arrived, and start
   const k=JSON.parse(b.saved()['swing-settled'])['manhattan:low']
   assert.deepEqual([k.level,k.scale],[g.quality.level,Math.round(g.quality.scale*1000)/1000])
   b.fire('pagehide')
-  const next=open('',false,{city:'manhattan'})
+  const next=open('quality=auto',false,{city:'manhattan'})
   assert.equal(next.started,'kept')
   assert.equal(view(next),null,'no measure over a kept step')
   assert.deepEqual([next.quality.level,next.quality.scale],[k.level,k.scale])
@@ -503,7 +507,7 @@ test('where Auto ends: its last level at that level\'s lowest scale, only where 
   assert.ok(desk.bottom(1920,1080).scale<1)
   // A phone ends at bare too, at its own floor; High and Low are not Auto's.
   browser({coarse:true,memory:4})
-  const phone=open(),end=phone.bottom(412,915)
+  const phone=open('quality=auto'),end=phone.bottom(412,915)
   assert.equal(end.level,3)
   // Whether a page draws as little as it may: both the level and the scale.
   assert.equal(phone.lowest(412,915),false)
@@ -515,4 +519,57 @@ test('where Auto ends: its last level at that level\'s lowest scale, only where 
   assert.equal(open('quality=high').bottom(1920,1080),null)
   browser()
   assert.equal(open('quality=low').bottom(1920,1080),null)
+})
+
+test('a phone or tablet opens Low at 30 fps by default; a computer opens Auto at 60, and each choice is kept',()=>{
+  let b=browser({coarse:true})
+  let g=open()
+  assert.equal(g.quality.mode,'low')
+  assert.equal(g.quality.name,'bare')
+  assert.equal(g.fps.on,true)
+  g.cycle()
+  assert.equal(g.quality.mode,'auto')
+  assert.equal(b.saved()['swing-quality'],undefined)
+  g.fps.toggle()
+  assert.equal(g.fps.on,false)
+  assert.equal(g.fps.ms,0)
+  assert.equal(b.saved()['swing-fps'],'60')
+  // Chosen before: the next visit keeps both.
+  b=browser({coarse:true,saved:b.saved()})
+  g=open()
+  assert.equal(g.quality.mode,'low')
+  assert.equal(g.fps.on,false)
+  g.cycle()
+  g.cycle()
+  assert.equal(g.quality.mode,'high')
+  assert.equal(b.saved()['swing-quality'],'high')
+  // A saved quality wins over the phone default.
+  browser({coarse:true,saved:{'swing-quality':'auto'}})
+  assert.equal(open().quality.mode,'auto')
+  // A computer starts Auto at 60, and its switch is kept too.
+  b=browser()
+  g=open()
+  assert.equal(g.quality.mode,'auto')
+  assert.equal(g.fps.on,false)
+  g.fps.toggle()
+  assert.equal(g.fps.on,true)
+  assert.equal(g.fps.ms,1000/30)
+  assert.equal(b.saved()['swing-fps'],'30')
+  // The capture build decides for itself.
+  browser({coarse:true})
+  assert.equal(open('',true).fps.on,false)
+})
+
+test('the 30 fps switch is the most the governor asks of a device: quality holds at 30',()=>{
+  browser({coarse:true})
+  const g=open()
+  g.quality.setMode('auto')
+  g.quality.setLevel(2)
+  let resizes=0
+  const pace=g.pace(null,()=>{resizes++},()=>false,()=>30)
+  pace.size(390,844)
+  for(let t=0;t<60;t+=1/30)pace.frame(1/30,3,t*1000)
+  assert.equal(g.quality.level,2)
+  assert.equal(g.quality.scale,1)
+  assert.equal(resizes,0)
 })

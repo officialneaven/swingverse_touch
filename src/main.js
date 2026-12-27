@@ -82,6 +82,8 @@ const later=()=>new Promise(resolve=>requestAnimationFrame(()=>resolve()))
 const TRIP=14
 // In Manhattan a phone's High stays within the light tier's pixels and samples.
 const gfx=graphics(params,proof,{capPhoneHigh:island,city:mapName}),{low,quality,portions}=gfx
+// The FPS switch: 30 frames a second on phones and tablets by default, else 60.
+const cap=gfx.fps
 const report=proof?null:vitals()
 // Whether the island starts its workers with the page (island/perf/early.js):
 // chosen once, here, before they could be: always on an Android phone, else
@@ -217,6 +219,11 @@ function castOf(game,wardrobe){
 }
 
 function realtime(ctx,game,wardrobe){
+  // The static build (GitHub Pages) keeps its files on this device (sw.js,
+  // written by the build): later loads come from the cache, and it plays
+  // without a network. Other builds have no sw.js.
+  if(!__EDGE__&&!__CAPTURE__&&'serviceWorker' in navigator)
+    navigator.serviceWorker.register('./sw.js').catch(()=>{})
   const sound=createSound()
   const assist=cameraAssist(),pulse=haptics()
   // Sound and the radio are on by default. Browsers let them start on the first key or tap.
@@ -266,6 +273,8 @@ function realtime(ctx,game,wardrobe){
       sync()
     },
     quality(){gfx.cycle();sync()},
+    // The pause menu's FPS switch: 30 or 60 drawn frames a second.
+    toggleFps(){cap.toggle();sync()},
     toggleSound(){sound.toggle();sync()},
     // M, and the tuner's power switch: the music on or off, the radio or the
     // game's own score.
@@ -557,9 +566,9 @@ function realtime(ctx,game,wardrobe){
     if(!online.on)playSolo()
   })
 
-  let prev=performance.now(),lastStep=prev,pending=0,refresh=false,resize=false,moved=false
+  let prev=performance.now(),lastStep=prev,pending=0,refresh=false,resize=false,moved=false,lastDrawn=prev
   // A streamed city is arriving while it has tiles or layers on their way in.
-  const pace=gfx.pace(ctx.renderer,()=>{resize=true},()=>ctx.island?.pending>0)
+  const pace=gfx.pace(ctx.renderer,()=>{resize=true},()=>ctx.island?.pending>0,()=>cap.on?30:null)
 
   function fit(){
     const {clientWidth:w,clientHeight:h,width,height}=canvas
@@ -594,7 +603,7 @@ function realtime(ctx,game,wardrobe){
   }
   function sync(){
     ui.sync({...state,sound:sound.on,music:sound.music,assist:assist.on,haptics:pulse.on,multiplayer:online.on,
-      boundary:game.motor.action.boundary,quality:quality.mode,board:board.available})
+      boundary:game.motor.action.boundary,quality:quality.mode,board:board.available,fps:cap.on})
     sound.update(game.listen())
     radio?.sync()
     pending=0;lastStep=prev=performance.now()
@@ -604,6 +613,7 @@ function realtime(ctx,game,wardrobe){
   addEventListener('resize',()=>{resize=true})
   document.addEventListener('visibilitychange',()=>{
     lastStep=prev=performance.now()
+    lastDrawn=prev
     pending=0
     pace.reset()
   })
@@ -624,8 +634,12 @@ function realtime(ctx,game,wardrobe){
     switcher.name(courses?.title)
     // A queued callback may predate a reset or resume.
     now=Math.max(now,prev)
+    // The FPS switch (30 fps): a frame is drawn only when one is due; a
+    // forced redraw (the pause card, a resize) is drawn at once.
+    if(cap.on&&!refresh&&!resize&&now-lastDrawn<cap.ms-2)return
     const elapsed=(now-prev)*.001
     prev=now
+    lastDrawn=now
     if((state.paused||!elapsed)&&!refresh&&!resize)return
     // The way to a spot picked on the big map draws the frame, until there.
     if(trip&&courses?.holds){trip.note?.();trip=null}

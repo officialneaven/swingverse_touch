@@ -104,3 +104,27 @@ test('a press is felt where the device can, unless switched off or motion is red
   assert.equal(bare.on,true)
   assert.equal(bare.tap('grip'),false)
 })
+
+test('on a touch device vibration starts off, unless it was turned on before', () => {
+  const before = globalThis.matchMedia
+  globalThis.matchMedia = q => ({matches:q === '(pointer:coarse)'})
+  try {
+    const kept = new Map(), felt = []
+    const storage = () => ({getItem:k=>kept.get(k) ?? null, setItem:(k,v)=>kept.set(k,v), removeItem:k=>kept.delete(k)})
+    const phone = () => ({vibrate:ms=>felt.push(ms)})
+    const h = haptics({device:phone,calm:()=>false,storage})
+    assert.equal(h.on,false)
+    assert.equal(h.tap('grip'),false)
+    h.set(true)
+    assert.equal(h.on,true)
+    assert.equal(kept.get('swing-haptics'),'on')
+    assert.equal(haptics({device:phone,calm:()=>false,storage}).on,true)
+    h.set(false)
+    assert.equal(kept.get('swing-haptics'),'off')
+    assert.equal(h.tap('grip'),false)
+    assert.equal(haptics({device:phone,calm:()=>false,storage}).on,false)
+  } finally {
+    if (before === undefined) delete globalThis.matchMedia
+    else globalThis.matchMedia = before
+  }
+})

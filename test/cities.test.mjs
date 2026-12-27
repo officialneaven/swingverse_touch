@@ -39,6 +39,23 @@ test('cities: an invite to a room brings its city, and leaves the address with a
   stored.clear()
 })
 
+test('cities: a phone or tablet opens Sunset City first; a computer keeps Manhattan',()=>{
+  stored.clear()
+  const kept=globalThis.matchMedia
+  globalThis.matchMedia=q=>({matches:q==='(pointer:coarse)'})
+  try{
+    assert.equal(map.chosenMap(''),'sunset')
+    // A city chosen before still wins.
+    map.remember('manhattan')
+    assert.equal(map.chosenMap(''),'manhattan')
+  }finally{
+    if(kept===undefined)delete globalThis.matchMedia
+    else globalThis.matchMedia=kept
+    stored.clear()
+  }
+  assert.equal(map.chosenMap(''),'manhattan')
+})
+
 test('cities: a browser that keeps nothing gets Manhattan',()=>{
   const kept=globalThis.localStorage
   try{

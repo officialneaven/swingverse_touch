@@ -31,6 +31,9 @@ export const SETTINGS = [
   {do:'toggleNight', name:'Sky', choice:true,
     show:s=>({on:!!s.night, value:s.night?'Dusk':'Sunset', icon:s.night?'moon':'sun'})},
   {do:'quality', name:'Graphics', choice:true, show:s=>({value:title(s.quality||'auto'), icon:'gauge'})},
+  // The frame-rate switch: 30 drawn frames a second (on by default on a phone
+  // or tablet), or 60. Fewer frames is the largest saving in heat and battery.
+  {do:'toggleFps', name:'FPS', choice:true, show:s=>({on:!!s.fps, value:s.fps?'30':'60', icon:'gauge'})},
   // The camera assist: on, the view turns by itself to follow the player.
   {do:'toggleAssist', name:'Auto cam', label:'Auto camera, follows you', show:onOff('assist','auto','manual')},
   // One switch for the phone's pulse and the gamepad's rumble: shown where

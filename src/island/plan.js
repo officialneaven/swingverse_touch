@@ -73,12 +73,24 @@ export function zoneAt(plan,x,z) {
   return CITY
 }
 
+// The plan is written gzipped by the build (GitHub Pages does not compress
+// JSON: 0.8 MB instead of 2.5 MB on the wire), while a host that compresses
+// it itself sends plain JSON. The gzip magic number tells the two apart, so
+// the same file works on both.
+export async function unzipped(buffer) {
+  const bytes = new Uint8Array(buffer)
+  if (bytes[0] !== 0x1f || bytes[1] !== 0x8b) return buffer
+  const stream = new Response(buffer).body.pipeThrough(new DecompressionStream('gzip'))
+  return new Response(stream).arrayBuffer()
+}
+
 // A file the island cannot start without: a missing one fails by its name
 // and status, not as unreadable JSON.
 export async function needJSON(url) {
   const r = await fetch(url)
   if (!r.ok) throw new Error(`${String(url).split('/').pop()} ${r.status}`)
-  return r.json()
+  const buffer = await unzipped(await r.arrayBuffer())
+  return JSON.parse(new TextDecoder().decode(buffer))
 }
 
 export async function loadPlan(url) {

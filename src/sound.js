@@ -33,6 +33,9 @@ const key = 'swing-sound', older = 'swing-music'
 // The music's own switch (the radio's tuner, and M), kept in its own setting.
 const tuneKey = 'swing-tune'
 const score = new Set(['music','lift','drive'])
+// A phone or tablet starts with the music off: no radio stream runs until it
+// is asked for. A computer starts with it on.
+const coarse = () => { try { return typeof matchMedia === 'function' && matchMedia('(pointer:coarse)').matches } catch { return false } }
 function stored(on) {
   try {
     if (on === undefined) return localStorage.getItem(key) !== 'off' && localStorage.getItem(older) !== 'off'
@@ -45,9 +48,16 @@ function stored(on) {
 
 function tuned(on) {
   try {
-    if (on === undefined) return localStorage.getItem(tuneKey) !== 'off'
-    if (on) localStorage.removeItem(tuneKey)
-    else localStorage.setItem(tuneKey,'off')
+    if (on === undefined) {
+      const saved = localStorage.getItem(tuneKey)
+      if (saved === 'off') return false
+      if (saved === 'on') return true
+      return !coarse()
+    }
+    // Turned on, a computer keeps no setting; a phone keeps 'on' so it is
+    // not taken for the default again.
+    if (on && !coarse()) localStorage.removeItem(tuneKey)
+    else localStorage.setItem(tuneKey,on ? 'on' : 'off')
   } catch { /* Storage unavailable. This page only. */ }
   return true
 }
